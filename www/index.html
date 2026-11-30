@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: gap: content: https://ssl.gstatic.com; style-src 'self' 'unsafe-inline'; media-src *; img-src * 'self' data: content: blob:;" />
+    <title>CitizenWatch</title>
+    <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+    <div id="app">
+
+        <!-- SCREEN 1: AUTHENTICATION -->
+        <section id="screen-auth" class="screen active">
+            <div class="auth-grid-bg"></div>
+            <div class="auth-overlay">
+                <div class="auth-main">
+                    <div class="auth-header">
+                        <div class="logo-svg-wrap">
+                            <svg width="96" height="106" viewBox="0 0 96 106" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <clipPath id="leftHalf"><rect x="0" y="0" width="48" height="106"/></clipPath>
+                                    <clipPath id="rightHalf"><rect x="48" y="0" width="48" height="106"/></clipPath>
+                                </defs>
+                                <g clip-path="url(#leftHalf)">
+                                    <path d="M48 6L12 20V50C12 75 27.5 96 48 102C68.5 96 84 75 84 50V20L48 6Z" stroke="#EF4444" stroke-width="6.5" stroke-linejoin="round" fill="rgba(239,68,68,0.1)"/>
+                                    <path d="M33 41C29 45.5 29 53.5 33 58" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+                                    <path d="M25 35C18.5 42.5 18.5 56.5 25 64" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+                                </g>
+                                <g clip-path="url(#rightHalf)">
+                                    <path d="M48 6L12 20V50C12 75 27.5 96 48 102C68.5 96 84 75 84 50V20L48 6Z" stroke="#10B981" stroke-width="6.5" stroke-linejoin="round" fill="rgba(16,185,129,0.1)"/>
+                                    <path d="M63 41C67 45.5 67 53.5 63 58" stroke="#10B981" stroke-width="4" stroke-linecap="round"/>
+                                    <path d="M71 35C77.5 42.5 77.5 56.5 71 64" stroke="#10B981" stroke-width="4" stroke-linecap="round"/>
+                                </g>
+                                <rect x="45" y="34" width="6" height="20" rx="3" fill="#EF4444"/>
+                                <circle cx="48" cy="63" r="3.5" fill="#EF4444"/>
+                            </svg>
+                        </div>
+                        <h1>CitizenWatch</h1>
+                        <p>Citizens Reporting Solution</p>
+                    </div>
+
+                    <div class="auth-tabs">
+                        <button type="button" id="tab-signin" class="auth-tab active" onclick="app.switchAuthTab('signin')">Sign In</button>
+                        <button type="button" id="tab-signup" class="auth-tab" onclick="app.switchAuthTab('signup')">Create Account</button>
+                    </div>
+
+                    <form id="auth-form" class="auth-form" onsubmit="app.handleAuthSubmit(event)">
+                        <div id="signup-name-group" class="input-pill hidden">
+                            <span class="input-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </span>
+                            <input type="text" id="auth-fullname" placeholder="Full Name (e.g. Adelani Samuel)" autocomplete="name" />
+                        </div>
+
+                        <div class="input-pill">
+                            <span class="input-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                            </span>
+                            <input type="email" id="auth-username" placeholder="Email Address" autocomplete="email" required />
+                        </div>
+
+                        <div class="input-pill">
+                            <span class="input-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                            </span>
+                            <input type="password" id="auth-password" placeholder="Password" autocomplete="current-password" required />
+                            <button type="button" class="eye-toggle" onclick="app.togglePasswordVisibility()" aria-label="Toggle Password">
+                                <svg id="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                                    <line x1="1" y1="1" x2="23" y2="23"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <p id="auth-error" class="error-text hidden"></p>
+
+                        <button type="submit" id="auth-submit-btn" class="btn-pill-red">Sign In</button>
+
+                        <div class="forgot-wrap">
+                            <button type="button" class="btn-forgot" onclick="app.handleForgotPassword()">Forgot Password?</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="auth-footer">
+                    <button type="button" class="btn-guest-link" onclick="app.continueAsGuest()">Browse Feed as Guest &rsaquo;</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 2: LIVE INCIDENTS FEED -->
+        <section id="screen-feed" class="screen">
+            <div id="urgent-banner" class="urgent-banner hidden" onclick="app.openFirstIncident()">
+                <span class="urgent-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                </span>
+                <div id="urgent-banner-text" class="urgent-text"></div>
+            </div>
+
+            <header class="feed-header">
+                <h2>Live Incidents</h2>
+                <button type="button" class="bell-btn" onclick="app.loadIncidents(true)" title="Refresh & Alerts">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    <span id="notif-badge" class="notif-badge hidden"></span>
+                </button>
+            </header>
+
+            <div class="category-chips" id="category-chips">
+                <button type="button" class="chip active" data-cat="All" onclick="app.filterCategory('All', this)">All</button>
+                <button type="button" class="chip" data-cat="Accident" onclick="app.filterCategory('Accident', this)">Accident</button>
+                <button type="button" class="chip" data-cat="Fighting" onclick="app.filterCategory('Fighting', this)">Fighting</button>
+                <button type="button" class="chip" data-cat="Rioting" onclick="app.filterCategory('Rioting', this)">Rioting</button>
+                <button type="button" class="chip" data-cat="Fire" onclick="app.filterCategory('Fire', this)">Fire</button>
+                <button type="button" class="chip" data-cat="Medical" onclick="app.filterCategory('Medical', this)">Medical</button>
+            </div>
+
+            <main id="feed-container" class="feed-list"></main>
+
+            <nav class="bottom-nav">
+                <button type="button" class="nav-item active" onclick="app.switchScreen('screen-feed')">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span>Feed</span>
+                </button>
+                <button type="button" class="nav-pill-report" onclick="app.openCreateScreen()">
+                    <span>+ Report</span>
+                </button>
+                <button type="button" class="nav-item" onclick="app.openMyReports()">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>
+                    <span>My Reports</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- SCREEN 3: REPORT NEW INCIDENT -->
+        <section id="screen-create" class="screen">
+            <header class="sub-header">
+                <button type="button" class="back-arrow" onclick="app.cancelCreate()">&larr;</button>
+                <h2>Report New Incident</h2>
+            </header>
+
+            <form id="create-form" class="create-form" onsubmit="app.submitIncident(event)">
+                <div class="field-block">
+                    <label class="field-label-muted">Select Category</label>
+                    <div class="create-cat-row" id="create-cat-pills">
+                        <button type="button" class="chip active" data-val="Accident" onclick="app.selectCreateCategory('Accident', this)">Accident</button>
+                        <button type="button" class="chip" data-val="Fighting" onclick="app.selectCreateCategory('Fighting', this)">Fighting</button>
+                        <button type="button" class="chip" data-val="Rioting" onclick="app.selectCreateCategory('Rioting', this)">Rioting</button>
+                        <button type="button" class="chip" data-val="Fire" onclick="app.selectCreateCategory('Fire', this)">Fire</button>
+                        <button type="button" class="chip" data-val="Medical" onclick="app.selectCreateCategory('Medical', this)">Medical</button>
+                    </div>
+                    <input type="hidden" id="inc-category" value="Accident" />
+                </div>
+
+                <div class="field-block">
+                    <label class="field-label-white">Incident Title</label>
+                    <input type="text" id="inc-title" class="dark-input" placeholder="E.g., Multi-car collision on main road" required />
+                </div>
+
+                <div class="field-block">
+                    <label class="field-label-white">Description</label>
+                    <textarea id="inc-desc" class="dark-textarea" rows="3" placeholder="Describe what is happening, visible hazards, or assistance needed..." required></textarea>
+                </div>
+
+                <div class="field-block">
+                    <label class="field-label-white">Geolocation Capture</label>
+                    <div class="gps-box-card">
+                        <div class="gps-info-left">
+                            <div class="gps-title-row">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                <span>GPS Location</span>
+                            </div>
+                            <p id="gps-coords-text" class="gps-green-text">Location unavailable</p>
+                        </div>
+                        <button type="button" class="btn-refresh-gps" onclick="app.captureGPS()">Refresh GPS &#8635;</button>
+                    </div>
+                </div>
+
+                <div class="field-block">
+                    <label class="field-label-white">Add Photo</label>
+                    <div class="photo-dashed-box" id="photo-dropzone">
+                        <div class="photo-actions-row">
+                            <button type="button" class="photo-choice-btn" onclick="app.captureFromCamera()">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2">
+                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                    <circle cx="12" cy="13" r="4"/>
+                                </svg>
+                                <span>Take Photo</span>
+                            </button>
+
+                            <button type="button" class="photo-choice-btn" onclick="app.uploadFromGallery()">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                                    <polyline points="21 15 16 10 5 21"/>
+                                </svg>
+                                <span>Upload Image</span>
+                            </button>
+                        </div>
+
+                        <div id="photo-preview-wrap" class="photo-preview-wrap hidden">
+                            <img id="photo-preview" src="" alt="Selected Incident Photo" class="photo-thumb-square" />
+                            <button type="button" class="btn-remove-photo" onclick="app.clearPhoto()" title="Remove Photo">&times;</button>
+                        </div>
+
+                        <input type="file" id="browser-file-input" accept="image/*" class="hidden" onchange="app.handleBrowserFile(event)" />
+                    </div>
+                </div>
+
+                <p id="create-error" class="error-text hidden"></p>
+
+                <button type="submit" id="submit-incident-btn" class="btn-submit-red">Submit &amp; Publish Incident</button>
+            </form>
+
+            <nav class="bottom-nav-5">
+                <button type="button" class="nav5-item" onclick="app.cancelCreate()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                    <span>Home</span>
+                </button>
+                <button type="button" class="nav5-item" onclick="app.cancelCreate()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+                    <span>Alerts</span>
+                </button>
+                <button type="button" class="nav5-plus-box" onclick="app.openCreateScreen()">+</button>
+                <button type="button" class="nav5-item" onclick="app.openMyReports()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span>My Reports</span>
+                </button>
+                <button type="button" class="nav5-item" onclick="app.openMyReports()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Profile</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- SCREEN 4: INCIDENT DETAILS -->
+        <section id="screen-detail" class="screen">
+            <header class="detail-header">
+                <div class="detail-header-left">
+                    <button type="button" class="back-arrow" onclick="app.switchScreen('screen-feed')">&larr;</button>
+                    <h2>Incident Details</h2>
+                </div>
+                <span id="detail-cat-pill" class="detail-cat-outline"></span>
+            </header>
+            <div id="detail-content" class="detail-body"></div>
+        </section>
+
+        <!-- SCREEN 5: MY PROFILE / MY REPORTS -->
+        <section id="screen-my-reports" class="screen">
+            <header class="profile-top-bar">
+                <h2>My Profile</h2>
+                <button type="button" class="btn-logout-pill" onclick="app.logout()">
+                    <span>Log Out</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                </button>
+            </header>
+
+            <div class="profile-summary-card">
+                <div class="profile-left-info">
+                    <div class="avatar-circle">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="#94A3B8"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    </div>
+                    <div>
+                        <h3 id="profile-display-name"></h3>
+                        <p id="profile-display-email"></p>
+                        <span class="verified-badge">&#10004; Verified Citizen</span>
+                    </div>
+                </div>
+                <div class="profile-right-count">
+                    <strong id="profile-report-count">0</strong>
+                    <span>Reports</span>
+                </div>
+            </div>
+
+            <div class="my-submitted-heading">
+                <h3>My Submitted Incidents <span id="my-submitted-paren">(0)</span></h3>
+            </div>
+
+            <main id="my-reports-container" class="my-reports-list"></main>
+
+            <nav class="bottom-nav-5">
+                <button type="button" class="nav5-item" onclick="app.switchScreen('screen-feed')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>Feed</span>
+                </button>
+                <button type="button" class="nav5-item" onclick="app.openCreateScreen()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>Report</span>
+                </button>
+                <button type="button" class="nav5-item" onclick="app.switchScreen('screen-feed')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+                    <span>Alerts</span>
+                </button>
+                <button type="button" class="nav5-item active-orange" onclick="app.openMyReports()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+                    <span>My Reports</span>
+                </button>
+                <button type="button" class="nav5-item" onclick="app.openSettings()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Settings</span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- SCREEN 6: SETTINGS -->
+        <section id="screen-settings" class="screen">
+            <header class="sub-header">
+                <button type="button" class="back-arrow" onclick="app.openMyReports()">&larr;</button>
+                <h2>Settings</h2>
+            </header>
+
+            <div class="settings-card">
+                <label class="settings-row">
+                    <span>New incident alerts</span>
+                    <input type="checkbox" id="set-alerts" onchange="app.saveSettings()" />
+                </label>
+                <label class="settings-row">
+                    <span>Use GPS location</span>
+                    <input type="checkbox" id="set-gps" onchange="app.saveSettings()" />
+                </label>
+            </div>
+
+            <button type="button" class="settings-clear-btn" onclick="app.clearLocalData()">Clear local cache</button>
+        </section>
+
+        <div id="cw-toast" class="cw-toast hidden" role="status" aria-live="polite"></div>
+
+    </div>
+
+    <script src="cordova.js"></script>
+    <script src="js/vendor/firebase-app-compat.js"></script>
+    <script src="js/vendor/firebase-auth-compat.js"></script>
+    <script src="js/vendor/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
