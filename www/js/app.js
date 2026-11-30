@@ -25,12 +25,16 @@ const app = {
             .replace(/'/g, '&#39;');
     },
 
-    imageSrc(value) {
-        const raw = String(value || '');
-        if (/^data:image\/[a-z0-9.+-]+;base64,/i.test(raw) || /^https?:\/\//i.test(raw)) {
-            return this.escapeHtml(raw);
+    incidentImage(inc) {
+        const raw = String((inc && (inc.imageUrl || inc.image || inc.photoUrl)) || '').trim();
+        if (/^(data:image\/[a-z0-9.+-]+;base64,|https?:\/\/|blob:)/i.test(raw)) {
+            return raw;
         }
-        return this.escapeHtml(this.IMAGE_FALLBACK);
+        return this.IMAGE_FALLBACK;
+    },
+
+    imageOnErrorAttr() {
+        return `onerror="this.onerror=null;this.src='${this.IMAGE_FALLBACK}'"`;
     },
 
     formatDate(value) {
@@ -59,9 +63,42 @@ const app = {
     },
 
     purgeLegacyStorage() {
-        // Legacy WordPress/local-login data (cw_accounts contained plaintext passwords).
-        ['cw_user', 'cw_accounts', 'cw_local_incidents', 'cw_deleted_incidents', 'cw_seed_incidents']
+        // Remove legacy incident caches. Preserve cw_user/cw_accounts for profile avatar cache,
+        // but never keep plaintext passwords in them.
+        ['cw_local_incidents', 'cw_deleted_incidents', 'cw_seed_incidents']
             .forEach(key => localStorage.removeItem(key));
+
+        try {
+            const user = JSON.parse(localStorage.getItem('cw_user') || 'null');
+            if (user && typeof user === 'object') {
+                delete user.password;
+                delete user.appPassword;
+                localStorage.setItem('cw_user', JSON.stringify({
+                    uid: user.uid || '',
+                    name: user.name || '',
+                    email: user.email || '',
+                    avatarUrl: user.avatarUrl || ''
+                }));
+            }
+        } catch (_) {
+            localStorage.removeItem('cw_user');
+        }
+
+        try {
+            const accounts = JSON.parse(localStorage.getItem('cw_accounts') || 'null');
+            if (Array.isArray(accounts)) {
+                const sanitized = accounts.map(account => {
+                    if (!account || typeof account !== 'object') return null;
+                    const clean = Object.assign({}, account);
+                    delete clean.password;
+                    delete clean.appPassword;
+                    return clean;
+                }).filter(Boolean);
+                localStorage.setItem('cw_accounts', JSON.stringify(sanitized));
+            }
+        } catch (_) {
+            localStorage.removeItem('cw_accounts');
+        }
     },
 
     init() {
@@ -79,9 +116,11 @@ const app = {
         cwApi.onAuthChange(user => {
             if (user) {
                 const sameUser = this.currentUser && this.currentUser.uid === user.uid;
+                const avatarUrl = this.getStoredAvatar(user.uid, user.email) ||
+                    (sameUser && this.currentUser && this.currentUser.avatarUrl) || '';
                 this.isGuest = false;
                 sessionStorage.removeItem('cw_guest');
-                this.currentUser = user;
+                this.currentUser = Object.assign({}, user, { avatarUrl });
                 if (!sameUser) this.enterApp();
             } else if (this.isGuest) {
                 const sameGuest = this.currentUser && this.currentUser.uid === 'guest';
@@ -379,10 +418,11 @@ const app = {
         container.innerHTML = list.map(inc => {
             const category = inc.category || 'Incident';
             const coords = `${this.formatCoord(inc.lat)}&deg; N, ${this.formatCoord(inc.lng)}&deg; E`;
+            const image = this.escapeHtml(this.incidentImage(inc));
 
             return `
                 <article class="incident-card" data-id="${this.escapeHtml(inc.id)}" onclick="app.openDetail(this.dataset.id)">
-                    <img src="${this.imageSrc(inc.image)}" alt="${this.escapeHtml(inc.title)}" class="card-left-img" />
+                    <img src="${image}" alt="${this.escapeHtml(inc.title)}" class="card-left-img" ${this.imageOnErrorAttr()} />
                     <div class="card-right-body">
                         <div>
                             <div class="card-top-meta">
@@ -412,9 +452,10 @@ const app = {
             this.myIncidents.find(i => String(i.id) === String(id));
         if (!inc) return;
 
+        const image = this.escapeHtml(this.incidentImage(inc));
         document.getElementById('detail-cat-pill').textContent = (inc.category || 'INCIDENT').toUpperCase();
         document.getElementById('detail-content').innerHTML = `
-            <img src="${this.imageSrc(inc.image)}" alt="${this.escapeHtml(inc.title)}" class="detail-hero-img" />
+            <img src="${image}" alt="${this.escapeHtml(inc.title)}" class="detail-hero-img" ${this.imageOnErrorAttr()} />
             <div class="detail-text-wrap">
                 <h1 class="detail-title-lg">${this.escapeHtml(inc.title)}</h1>
                 <p class="detail-byline">Reported by: <strong>${this.escapeHtml(inc.authorName || 'Citizen Reporter')}</strong> &bull; Active Now</p>
@@ -559,10 +600,17 @@ const app = {
         reader.readAsDataURL(file);
     },
 
-    setPhotoPreview(dataUrl) {
-        this.currentPhotoBase64 = dataUrl;
-        document.getElementById('photo-preview').src = dataUrl;
-        document.getElementById('photo-preview-wrap').classList.remove('hidden');
+    async setPhotoPreview(dataUrl) {
+        try {
+            const compressed = await this.compressIncidentPhoto(dataUrl);
+            this.currentPhotoBase64 = compressed;
+            document.getElementById('photo-preview').src = compressed;
+            document.getElementById('photo-preview-wrap').classList.remove('hidden');
+        } catch (_) {
+            this.currentPhotoBase64 = String(dataUrl || '');
+            document.getElementById('photo-preview').src = this.currentPhotoBase64;
+            document.getElementById('photo-preview-wrap').classList.remove('hidden');
+        }
     },
 
     clearPhoto() {
@@ -575,13 +623,13 @@ const app = {
         if (fileEl) fileEl.value = '';
     },
 
-    downscalePhoto(dataUrl) {
+    compressIncidentPhoto(dataUrl) {
         return new Promise(resolve => {
             const img = new Image();
             img.onload = () => {
                 try {
-                    const maxSide = 800;
-                    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                    const maxWidth = 800;
+                    const scale = img.width > maxWidth ? maxWidth / img.width : 1;
                     const width = Math.max(1, Math.round(img.width * scale));
                     const height = Math.max(1, Math.round(img.height * scale));
 
@@ -592,20 +640,13 @@ const app = {
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
 
-                    const qualities = [0.6, 0.5, 0.4, 0.3];
-                    let result = '';
-
-                    for (const quality of qualities) {
-                        result = canvas.toDataURL('image/jpeg', quality);
-                        if (result.length < cwApi.MAX_IMAGE_LENGTH) break;
-                    }
-
-                    resolve(result.length < cwApi.MAX_IMAGE_LENGTH ? result : '');
+                    const compressed = canvas.toDataURL('image/jpeg', 0.75);
+                    resolve(compressed || String(dataUrl || ''));
                 } catch (_) {
-                    resolve('');
+                    resolve(String(dataUrl || ''));
                 }
             };
-            img.onerror = () => resolve('');
+            img.onerror = () => resolve(String(dataUrl || ''));
             img.src = dataUrl;
         });
     },
@@ -651,12 +692,16 @@ const app = {
         let photoDropped = false;
 
         try {
-            let imageDataUrl = '';
+            let imageDataUrl = this.currentPhotoBase64 || '';
 
-            if (this.currentPhotoBase64) {
+            if (imageDataUrl && imageDataUrl.length >= cwApi.MAX_IMAGE_LENGTH) {
+                // Fallback: try a smaller recompression before dropping the photo.
                 btn.textContent = 'Preparing photo...';
-                imageDataUrl = await this.downscalePhoto(this.currentPhotoBase64);
-                if (!imageDataUrl) photoDropped = true;
+                imageDataUrl = await this.compressIncidentPhoto(imageDataUrl);
+                if (imageDataUrl.length >= cwApi.MAX_IMAGE_LENGTH) {
+                    imageDataUrl = '';
+                    photoDropped = true;
+                }
             }
 
             btn.textContent = 'Publishing...';
@@ -719,6 +764,154 @@ const app = {
         await this.loadIncidents(false);
     },
 
+    /* ---------------- PROFILE PHOTO ---------------- */
+    getStoredAvatar(uid, email) {
+        try {
+            const saved = JSON.parse(localStorage.getItem('cw_user') || 'null');
+            if (saved && typeof saved === 'object') {
+                const sameUid = uid && saved.uid && String(saved.uid) === String(uid);
+                const sameEmail = email && saved.email &&
+                    String(saved.email).toLowerCase() === String(email).toLowerCase();
+                if ((sameUid || sameEmail) && typeof saved.avatarUrl === 'string') {
+                    return saved.avatarUrl;
+                }
+            }
+        } catch (_) {}
+
+        try {
+            const accounts = JSON.parse(localStorage.getItem('cw_accounts') || '[]');
+            if (Array.isArray(accounts)) {
+                const match = accounts.find(account =>
+                    account && email && account.email &&
+                    String(account.email).toLowerCase() === String(email).toLowerCase()
+                );
+                if (match && typeof match.avatarUrl === 'string') return match.avatarUrl;
+            }
+        } catch (_) {}
+
+        return '';
+    },
+
+    pickProfilePhoto() {
+        if (navigator.camera && window.cordova && window.cordova.platformId !== 'browser') {
+            navigator.camera.getPicture(
+                dataUrl => this.resizeAndSaveProfilePhoto(
+                    dataUrl.startsWith('data:') ? dataUrl : 'data:image/jpeg;base64,' + dataUrl
+                ),
+                () => {},
+                {
+                    quality: 80,
+                    destinationType: Camera.DestinationType.DATA_URL,
+                    sourceType: Camera.PictureSourceType.PHOTOLIBRARY,
+                    allowEdit: true,
+                    targetWidth: 300,
+                    targetHeight: 300,
+                    correctOrientation: true
+                }
+            );
+        } else {
+            const input = document.getElementById('profile-photo-input');
+            if (input) input.click();
+        }
+    },
+
+    handleProfilePhotoFile(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = ev => this.resizeAndSaveProfilePhoto(ev.target.result);
+        reader.readAsDataURL(file);
+        e.target.value = '';
+    },
+
+    resizeAndSaveProfilePhoto(dataUrl) {
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const size = 240;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+
+                const ctx = canvas.getContext('2d');
+                const side = Math.min(img.width, img.height);
+                const sx = (img.width - side) / 2;
+                const sy = (img.height - side) / 2;
+                ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+                const avatarUrl = canvas.toDataURL('image/jpeg', 0.8);
+                if (!this.currentUser || typeof this.currentUser !== 'object') {
+                    this.currentUser = { uid: '', name: '', email: '' };
+                }
+                this.currentUser.avatarUrl = avatarUrl;
+
+                const safeUser = {
+                    uid: this.currentUser.uid || '',
+                    name: this.currentUser.name || '',
+                    email: this.currentUser.email || '',
+                    avatarUrl
+                };
+                localStorage.setItem('cw_user', JSON.stringify(safeUser));
+
+                try {
+                    const accounts = JSON.parse(localStorage.getItem('cw_accounts') || '[]');
+                    if (Array.isArray(accounts)) {
+                        const email = String(safeUser.email || '').toLowerCase();
+                        let updated = false;
+                        const next = accounts.map(account => {
+                            if (!account || typeof account !== 'object') return account;
+                            if (email && String(account.email || '').toLowerCase() === email) {
+                                updated = true;
+                                const clean = Object.assign({}, account, { avatarUrl });
+                                delete clean.password;
+                                delete clean.appPassword;
+                                return clean;
+                            }
+                            return account;
+                        });
+                        if (!updated && email) {
+                            next.push({ email: safeUser.email, name: safeUser.name, uid: safeUser.uid, avatarUrl });
+                        }
+                        localStorage.setItem('cw_accounts', JSON.stringify(next));
+                    }
+                } catch (_) {
+                    // Ignore cw_accounts update failures; cw_user is the primary avatar cache.
+                }
+
+                this.renderProfileAvatar();
+            } catch (_) {
+                this.showToast('Could not save profile photo.', true);
+            }
+        };
+        img.onerror = () => this.showToast('Could not load the selected photo.', true);
+        img.src = dataUrl;
+    },
+
+    renderProfileAvatar() {
+        const imgEl = document.getElementById('profile-avatar-img');
+        const fallbackEl = document.getElementById('profile-avatar-fallback');
+        if (!imgEl || !fallbackEl) return;
+
+        const avatarUrl = String((this.currentUser && this.currentUser.avatarUrl) || '');
+        if (/^(data:image\/[a-z0-9.+-]+;base64,|https?:\/\/|blob:)/i.test(avatarUrl)) {
+            imgEl.onerror = () => {
+                imgEl.onerror = null;
+                imgEl.removeAttribute('src');
+                imgEl.classList.add('hidden');
+                fallbackEl.classList.remove('hidden');
+            };
+            imgEl.src = avatarUrl;
+            imgEl.classList.remove('hidden');
+            fallbackEl.classList.add('hidden');
+        } else {
+            imgEl.onerror = null;
+            imgEl.removeAttribute('src');
+            imgEl.classList.add('hidden');
+            fallbackEl.classList.remove('hidden');
+        }
+    },
+
     /* ---------------- MY PROFILE / MY REPORTS ---------------- */
     async openMyReports() {
         if (!this.requireAuth('Please sign in to report an incident')) return;
@@ -726,6 +919,7 @@ const app = {
         const user = this.currentUser || { name: 'Citizen Reporter', email: '', uid: '' };
         document.getElementById('profile-display-name').textContent = user.name || 'Citizen Reporter';
         document.getElementById('profile-display-email').textContent = user.email || '';
+        this.renderProfileAvatar();
 
         try {
             this.myIncidents = await cwApi.fetchMyIncidents(user.uid);
@@ -753,10 +947,11 @@ const app = {
         container.innerHTML = this.myIncidents.map(inc => {
             const category = inc.category || 'Incident';
             const coords = `${this.formatCoord(inc.lat)}&deg; N, ${this.formatCoord(inc.lng)}&deg; E`;
+            const image = this.escapeHtml(this.incidentImage(inc));
 
             return `
                 <div class="my-report-row-card">
-                    <img src="${this.imageSrc(inc.image)}" alt="${this.escapeHtml(inc.title)}" class="my-row-thumb" />
+                    <img src="${image}" alt="${this.escapeHtml(inc.title)}" class="my-row-thumb" ${this.imageOnErrorAttr()} />
                     <div class="my-row-mid">
                         <span class="my-cat-badge ${category === 'Fire' ? 'fire' : ''}">${this.escapeHtml(category)}</span>
                         <h4 class="my-row-title">${this.escapeHtml(inc.title)}</h4>

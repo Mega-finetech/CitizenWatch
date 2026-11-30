@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-    <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: gap: content: https://ssl.gstatic.com; style-src 'self' 'unsafe-inline'; media-src *; img-src * 'self' data: content: blob:;" />
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: gap: content: https://ssl.gstatic.com; style-src 'self' 'unsafe-inline'; media-src *; img-src * data: blob: https:;" />
     <title>CitizenWatch</title>
     <link rel="stylesheet" href="css/app.css" />
 </head>
@@ -260,8 +260,18 @@
 
             <div class="profile-summary-card">
                 <div class="profile-left-info">
-                    <div class="avatar-circle">
-                        <svg width="34" height="34" viewBox="0 0 24 24" fill="#94A3B8"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    <div class="profile-avatar-wrap" onclick="app.pickProfilePhoto()" role="button" aria-label="Upload profile photo">
+                        <img id="profile-avatar-img" class="profile-avatar-img hidden" alt="Profile Photo" />
+                        <span id="profile-avatar-fallback" class="profile-avatar-fallback">
+                            <svg width="34" height="34" viewBox="0 0 24 24" fill="#94A3B8"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                        </span>
+                        <span class="profile-avatar-badge" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                <circle cx="12" cy="13" r="4"/>
+                            </svg>
+                        </span>
+                        <input type="file" id="profile-photo-input" accept="image/*" class="hidden" onchange="app.handleProfilePhotoFile(event)" />
                     </div>
                     <div>
                         <h3 id="profile-display-name"></h3>

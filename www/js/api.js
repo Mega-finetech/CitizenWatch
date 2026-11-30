@@ -65,6 +65,8 @@ const cwApi = {
         const lat = Number(data.lat);
         const lng = Number(data.lng);
 
+        const image = data.image || data.imageUrl || data.photoUrl || '';
+
         return {
             id: doc.id,
             title: data.title || '',
@@ -72,7 +74,9 @@ const cwApi = {
             category: data.category || '',
             lat: Number.isFinite(lat) ? lat : 0,
             lng: Number.isFinite(lng) ? lng : 0,
-            image: data.image || '',
+            image,
+            imageUrl: image,
+            photoUrl: image,
             authorUid: data.authorUid || '',
             authorName: data.authorName || '',
             authorEmail: data.authorEmail || '',
